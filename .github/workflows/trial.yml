@@ -1,0 +1,499 @@
+# DRAFT, NOT INSTALLED. This text does nothing unless a person places it in the control
+# project at .github/workflows/trial.yml. It was written to be reviewed first.
+name: trial
+run-name: "trial ${{ inputs.work_id }} attempt ${{ inputs.attempt }} from ${{ inputs.candidate_source }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      work_id:
+        description: "Piece of work"
+        required: true
+        type: choice
+        options:
+          - A-01
+          - B-01
+          - B-02
+          - B-03
+          - W-0001
+      attempt:
+        description: "Attempt number (must be the next unused one)"
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "2"
+      candidate_source:
+        description: "Where the file comes from"
+        required: true
+        type: choice
+        options:
+          - fixture-wrong
+          - fixture-sneaky
+          - fixture-correct
+          - codex
+
+permissions: {}
+
+# One run at a time across every workflow that can write to the record. Later runs wait their
+# turn (up to 100). A newer run never cancels a running one.
+concurrency:
+  group: trial-controller
+  queue: max
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  G_EVENT: ${{ github.event_name }}
+  G_REF: ${{ github.ref }}
+  G_RUN_ATTEMPT: ${{ github.run_attempt }}
+  G_SHA: ${{ github.sha }}
+  # UNRESOLVED INPUT: APPROVED_CONTROLLER_SHA. The owner sets it once, at install. While it is
+  # missing, or differs from the version that is running, the guard stops every job.
+  G_APPROVED_SHA: ${{ vars.APPROVED_CONTROLLER_SHA }}
+  G_OWNER: ${{ github.repository_owner }}
+  G_ACTOR: ${{ github.actor }}
+  G_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+  # May the fixed rehearsal software start this run in the owner's place?
+  G_REHEARSABLE: ${{ inputs.candidate_source != 'codex' && 'yes' || 'no' }}
+
+jobs:
+  preflight:
+    name: 1 preflight (nothing is counted if this fails)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      manifest: ${{ steps.manifest.outputs.manifest }}
+      stop_reason: ${{ steps.guard.outputs.stop_reason }}${{ steps.controls.outputs.stop_reason }}${{ steps.inputs.outputs.stop_reason }}${{ steps.calibrate.outputs.stop_reason }}${{ steps.prove.outputs.reason }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Fingerprint every fixed file
+        id: manifest
+        run: |
+          set -euo pipefail
+          manifest="$(/usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" manifest --root "$RUNNER_TEMP/ctl")"
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+      - name: Check the locks this job can see
+        id: controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/controls.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/controls"
+      - name: Check that this source is allowed for this piece of work
+        id: inputs
+        env:
+          WORK: ${{ inputs.work_id }}
+          SOURCE: ${{ inputs.candidate_source }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          /usr/bin/python3 -I "$C/checks/controller.py" inputs --limits "$C/limits.json" --work "$WORK" --source "$SOURCE"
+      - name: Calibrate (the fixed tests must refuse the wrong file and pass the right one)
+        id: calibrate
+        run: bash "$RUNNER_TEMP/ctl/control/checks/calibrate.sh" "$RUNNER_TEMP/ctl"
+      - name: Prove what the builder's software sends (dummy key, stand-in on this machine, no AI)
+        id: prove
+        if: ${{ inputs.candidate_source == 'codex' }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          mkdir -p "$RUNNER_TEMP/prove"
+          /usr/bin/python3 -I "$C/checks/controller.py" codex-prompt --control "$C" --work W-0001 --attempt 1 --nonce proof --feedback "{}" > "$RUNNER_TEMP/prove/prompt.txt"
+          bash "$C/checks/codex_build.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/prove" prove
+
+  admit:
+    name: 2 admit (the attempt is counted here, before any work)
+    needs: [preflight]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      nonce: ${{ steps.admit.outputs.nonce }}
+      feedback: ${{ steps.admit.outputs.feedback }}
+      refusal: ${{ steps.admit.outputs.refusal }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Count this attempt, or refuse
+        id: admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORK: ${{ inputs.work_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SOURCE: ${{ inputs.candidate_source }}
+          MANIFEST: ${{ needs.preflight.outputs.manifest }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          source "$C/checks/gitio.sh"
+          branch_fetch ledger "$RUNNER_TEMP/ledger"
+          real_output="$GITHUB_OUTPUT"
+          if ! GITHUB_OUTPUT="$RUNNER_TEMP/admit.out" /usr/bin/python3 -I "$C/checks/controller.py" admit \
+              --ledger "$RUNNER_TEMP/ledger" --limits "$C/limits.json" --work "$WORK" --attempt "$ATTEMPT" \
+              --source "$SOURCE" --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" --manifest "$MANIFEST"; then
+            grep '^refusal=' "$RUNNER_TEMP/admit.out" >> "$real_output" || true
+            exit 1
+          fi
+          branch_push ledger "$RUNNER_TEMP/ledger" "admit $WORK attempt $ATTEMPT (run $GITHUB_RUN_ID)"
+          cat "$RUNNER_TEMP/admit.out" >> "$real_output"
+
+  build:
+    name: 3 build (a rehearsal file, or the builder)
+    needs: [preflight, admit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.candidate_source == 'codex' && 'builder' || 'rehearsal' }}
+    permissions:
+      contents: read
+    outputs:
+      reply_b64: ${{ steps.pack.outputs.reply_b64 }}
+      reason: ${{ steps.codex.outputs.reason }}
+      calls_b64: ${{ steps.codex.outputs.calls_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Rehearsal file, wrapped in the reply form a builder must use
+        if: ${{ inputs.candidate_source != 'codex' }}
+        env:
+          SOURCE: ${{ inputs.candidate_source }}
+          NONCE: ${{ needs.admit.outputs.nonce }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          mkdir -p "$RUNNER_TEMP/build"
+          /usr/bin/python3 -I "$C/checks/controller.py" fixture-reply --control "$C" --source "$SOURCE" --nonce "$NONCE" > "$RUNNER_TEMP/build/reply.txt"
+      - name: Write the assignment
+        if: ${{ inputs.candidate_source == 'codex' }}
+        env:
+          WORK: ${{ inputs.work_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          NONCE: ${{ needs.admit.outputs.nonce }}
+          FEEDBACK: ${{ needs.admit.outputs.feedback }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          mkdir -p "$RUNNER_TEMP/build"
+          /usr/bin/python3 -I "$C/checks/controller.py" codex-prompt --control "$C" --work "$WORK" --attempt "$ATTEMPT" --nonce "$NONCE" --feedback "$FEEDBACK" > "$RUNNER_TEMP/build/prompt.txt"
+      - name: One call to the builder (the only step that is given the OpenAI key, and it has no GitHub token)
+        id: codex
+        if: ${{ inputs.candidate_source == 'codex' }}
+        env:
+          # UNRESOLVED INPUT: OPENAI_API_KEY, a secret in the environment "builder". If it is
+          # missing, the script stops before the client is run.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/codex_build.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/build" build
+      - name: Hand the reply on as data
+        id: pack
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          reply="$RUNNER_TEMP/build/reply.txt"
+          if [ -f "$RUNNER_TEMP/build/out/reply.txt" ]; then reply="$RUNNER_TEMP/build/out/reply.txt"; fi
+          /usr/bin/python3 -I "$C/checks/controller.py" pack-reply --reply "$reply" --limits "$C/limits.json"
+
+  check:
+    name: 4 check (the reply as data, then the fixed tests in a sandbox)
+    needs: [preflight, admit, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      evidence_b64: ${{ steps.check.outputs.evidence_b64 }}
+      candidate_b64: ${{ steps.check.outputs.candidate_b64 }}
+      candidate_sha256: ${{ steps.check.outputs.candidate_sha256 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Validate the reply and run the fixed tests (this step is given no token and no secret)
+        id: check
+        env:
+          REPLY_B64: ${{ needs.build.outputs.reply_b64 }}
+          NONCE: ${{ needs.admit.outputs.nonce }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/run_candidate.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/check"
+
+  review:
+    name: 5 independent check (a fresh model call with no tools)
+    needs: [preflight, admit, check]
+    if: ${{ needs.check.outputs.status == 'CANDIDATE_PASSED' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Stage A shows that nothing is accepted without a checker, so it runs where there is no key.
+    environment: ${{ inputs.work_id == 'A-01' && 'rehearsal' || 'reviewer' }}
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.review.outputs.reason }}
+      calls_b64: ${{ steps.review.outputs.calls_b64 }}
+      verdict: ${{ steps.review.outputs.verdict }}
+      evidence_b64: ${{ steps.review.outputs.evidence_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Ask the independent checker
+        id: review
+        env:
+          # UNRESOLVED INPUT: ANTHROPIC_API_KEY, a secret in the environment "reviewer". If it is
+          # missing, the check ends as KEY_NOT_SET and nothing is accepted.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NONCE: ${{ needs.admit.outputs.nonce }}
+          MANIFEST: ${{ needs.preflight.outputs.manifest }}
+          CANDIDATE_B64: ${{ needs.check.outputs.candidate_b64 }}
+          CANDIDATE_SHA256: ${{ needs.check.outputs.candidate_sha256 }}
+          CHECK_EVIDENCE_B64: ${{ needs.check.outputs.evidence_b64 }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/review.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/review"
+
+  keep:
+    name: 6 keep (only on full, explicit success of tests and check for the same file)
+    needs: [preflight, admit, build, check, review]
+    if: ${{ needs.check.outputs.status == 'CANDIDATE_PASSED' && needs.review.outputs.verdict == 'PASS' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Record the acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORK: ${{ inputs.work_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          MANIFEST: ${{ needs.preflight.outputs.manifest }}
+          O_NONCE: ${{ needs.admit.outputs.nonce }}
+          O_REPLY_B64: ${{ needs.build.outputs.reply_b64 }}
+          O_CHECK_STATUS: ${{ needs.check.outputs.status }}
+          O_CHECK_EVIDENCE_B64: ${{ needs.check.outputs.evidence_b64 }}
+          O_CANDIDATE_B64: ${{ needs.check.outputs.candidate_b64 }}
+          O_CANDIDATE_SHA256: ${{ needs.check.outputs.candidate_sha256 }}
+          O_VERDICT: ${{ needs.review.outputs.verdict }}
+          O_REVIEW_EVIDENCE_B64: ${{ needs.review.outputs.evidence_b64 }}
+          O_BUILD_CALLS_B64: ${{ needs.build.outputs.calls_b64 }}
+          O_REVIEW_CALLS_B64: ${{ needs.review.outputs.calls_b64 }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          source "$C/checks/gitio.sh"
+          branch_fetch ledger "$RUNNER_TEMP/ledger"
+          /usr/bin/python3 -I "$C/checks/controller.py" keep --ledger "$RUNNER_TEMP/ledger" --control "$C" \
+            --work "$WORK" --attempt "$ATTEMPT" --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" --manifest "$MANIFEST"
+          branch_push ledger "$RUNNER_TEMP/ledger" "KEPT $WORK attempt $ATTEMPT (run $GITHUB_RUN_ID)"
+
+  close:
+    name: 7 close (records every ending; this job cannot accept anything)
+    needs: [preflight, admit, build, check, review, keep]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      outcome: ${{ steps.close.outputs.outcome }}
+      notice_title: ${{ steps.close.outputs.notice_title }}
+      notice_body_b64: ${{ steps.close.outputs.notice_body_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Record how the run ended
+        id: close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORK: ${{ inputs.work_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SOURCE: ${{ inputs.candidate_source }}
+          R_PREFLIGHT: ${{ needs.preflight.result }}
+          R_ADMIT: ${{ needs.admit.result }}
+          R_BUILD: ${{ needs.build.result }}
+          R_CHECK: ${{ needs.check.result }}
+          R_REVIEW: ${{ needs.review.result }}
+          R_KEEP: ${{ needs.keep.result }}
+          O_STOP_REASON: ${{ needs.preflight.outputs.stop_reason }}
+          O_ADMIT_REFUSAL: ${{ needs.admit.outputs.refusal }}
+          O_REPLY_B64: ${{ needs.build.outputs.reply_b64 }}
+          O_BUILD_REASON: ${{ needs.build.outputs.reason }}
+          O_REVIEW_REASON: ${{ needs.review.outputs.reason }}
+          O_CHECK_STATUS: ${{ needs.check.outputs.status }}
+          O_CHECK_EVIDENCE_B64: ${{ needs.check.outputs.evidence_b64 }}
+          O_CANDIDATE_B64: ${{ needs.check.outputs.candidate_b64 }}
+          O_VERDICT: ${{ needs.review.outputs.verdict }}
+          O_REVIEW_EVIDENCE_B64: ${{ needs.review.outputs.evidence_b64 }}
+          O_BUILD_CALLS_B64: ${{ needs.build.outputs.calls_b64 }}
+          O_REVIEW_CALLS_B64: ${{ needs.review.outputs.calls_b64 }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          source "$C/checks/gitio.sh"
+          branch_fetch ledger "$RUNNER_TEMP/ledger"
+          real_output="$GITHUB_OUTPUT"
+          GITHUB_OUTPUT="$RUNNER_TEMP/close.out" /usr/bin/python3 -I "$C/checks/controller.py" close \
+            --ledger "$RUNNER_TEMP/ledger" --control "$C" --work "$WORK" --attempt "$ATTEMPT" \
+            --source "$SOURCE" --run-id "$GITHUB_RUN_ID"
+          branch_push ledger "$RUNNER_TEMP/ledger" "close $WORK attempt $ATTEMPT (run $GITHUB_RUN_ID)"
+          cat "$RUNNER_TEMP/close.out" >> "$real_output"
+
+  notify:
+    name: 8 notify (one notice to the owner's phone)
+    needs: [close]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Fetch the controller at this run's exact version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Post one notice for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ needs.close.outputs.outcome }}
+          TITLE: ${{ needs.close.outputs.notice_title }}
+          BODY_B64: ${{ needs.close.outputs.notice_body_b64 }}
+          WORK: ${{ inputs.work_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: |
+          set -euo pipefail
+          if [ "$OUTCOME" = "RERUN_REFUSED" ] || [ "$G_RUN_ATTEMPT" != "1" ]; then
+            echo "re-run refused: no new notice"
+            exit 0
+          fi
+          if [ "$G_ACTOR" = "github-actions[bot]" ] && [ "$G_REHEARSABLE" = "yes" ]; then
+            echo "part of a rehearsal: the rehearsal gives one notice for all its runs"
+            exit 0
+          fi
+          if [ -z "$TITLE" ]; then
+            TITLE="[trial] run $GITHUB_RUN_ID | $WORK attempt $ATTEMPT: NOT RECORDED"
+            BODY_B64="$(printf 'NOT RECORDED. The run ended and its result could not be written to the record. Nothing was accepted. The hourly check will close it.' | base64 -w0)"
+          fi
+          export TITLE BODY_B64
+          RUN_REF="$GITHUB_RUN_ID" bash "$RUNNER_TEMP/ctl/control/checks/notice.sh" "$RUNNER_TEMP/ctl"

@@ -1,0 +1,153 @@
+# DRAFT, NOT INSTALLED. This text does nothing unless a person places it in the control
+# project at .github/workflows/key-check.yml. It was written to be reviewed first.
+name: key-check
+run-name: "key check: one tiny call to each AI"
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time across every workflow that can write to the record. Later runs wait their
+# turn (up to 100). A newer run never cancels a running one.
+concurrency:
+  group: trial-controller
+  queue: max
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  G_EVENT: ${{ github.event_name }}
+  G_REF: ${{ github.ref }}
+  G_RUN_ATTEMPT: ${{ github.run_attempt }}
+  G_SHA: ${{ github.sha }}
+  # UNRESOLVED INPUT: APPROVED_CONTROLLER_SHA. The owner sets it once, at install. While it is
+  # missing, or differs from the version that is running, the guard stops every job.
+  G_APPROVED_SHA: ${{ vars.APPROVED_CONTROLLER_SHA }}
+  G_OWNER: ${{ github.repository_owner }}
+  G_ACTOR: ${{ github.actor }}
+  G_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+  # May the fixed rehearsal software start this run in the owner's place?
+  G_REHEARSABLE: "no"
+
+jobs:
+  openai:
+    name: 1 the OpenAI key and the builder's exact model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: builder
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.key.outputs.reason }}
+      calls_b64: ${{ steps.key.outputs.calls_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: One tiny call (the only step that is given this key, and it has no GitHub token)
+        id: key
+        env:
+          AI_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/key_check.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/key" openai
+
+  anthropic:
+    name: 2 the Anthropic key and the checker's exact model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: reviewer
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.key.outputs.reason }}
+      calls_b64: ${{ steps.key.outputs.calls_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: One tiny call (the only step that is given this key, and it has no GitHub token)
+        id: key
+        env:
+          AI_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/key_check.sh" "$RUNNER_TEMP/ctl" "$RUNNER_TEMP/key" anthropic
+
+  record:
+    name: 3 record the result and the cost (this job has no key, and counts no attempt)
+    needs: [openai, anthropic]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Record, then post the one notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R_OPENAI: ${{ needs.openai.result }}
+          R_ANTHROPIC: ${{ needs.anthropic.result }}
+          O_OPENAI_REASON: ${{ needs.openai.outputs.reason }}
+          O_ANTHROPIC_REASON: ${{ needs.anthropic.outputs.reason }}
+          O_OPENAI_CALLS_B64: ${{ needs.openai.outputs.calls_b64 }}
+          O_ANTHROPIC_CALLS_B64: ${{ needs.anthropic.outputs.calls_b64 }}
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/ctl/control"
+          source "$C/checks/gitio.sh"
+          branch_fetch ledger "$RUNNER_TEMP/ledger"
+          GITHUB_OUTPUT="$RUNNER_TEMP/key.out" /usr/bin/python3 -I "$C/checks/controller.py" key-record \
+            --ledger "$RUNNER_TEMP/ledger" --limits "$C/limits.json" --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA"
+          branch_push ledger "$RUNNER_TEMP/ledger" "key check (run $GITHUB_RUN_ID)"
+          RUN_REF="$GITHUB_RUN_ID" TITLE="$(sed -n 's/^title=//p' "$RUNNER_TEMP/key.out")" \
+            BODY_B64="$(sed -n 's/^body_b64=//p' "$RUNNER_TEMP/key.out")" bash "$C/checks/notice.sh" "$RUNNER_TEMP/ctl"
+          grep -qx 'ok=yes' "$RUNNER_TEMP/key.out"

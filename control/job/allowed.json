@@ -1,0 +1,20 @@
+{
+ "path": "promises.py",
+ "functions": {
+  "open_promises": ["book"],
+  "cancel_promise": ["book", "promise_id", "reason", "at"],
+  "history": ["book", "promise_id"]
+ },
+ "builtins": [
+  "KeyError", "TypeError", "ValueError", "all", "any", "bool", "dict", "enumerate", "int",
+  "isinstance", "len", "list", "max", "min", "next", "range", "repr", "reversed", "set", "sorted",
+  "str", "sum", "tuple", "zip"
+ ],
+ "methods": [
+  "append", "copy", "count", "endswith", "extend", "get", "index", "insert", "isspace", "items",
+  "join", "keys", "lower", "lstrip", "pop", "replace", "rstrip", "setdefault", "split",
+  "startswith", "strip", "update", "upper", "values"
+ ],
+ "string_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _-.,:;!?'()/=",
+ "max_string_constant": 120
+}

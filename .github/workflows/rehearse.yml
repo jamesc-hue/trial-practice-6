@@ -1,0 +1,118 @@
+# DRAFT, NOT INSTALLED. This text does nothing unless a person places it in the control
+# project at .github/workflows/rehearse.yml. It was written to be reviewed first.
+name: rehearse
+run-name: "rehearsal of stage ${{ inputs.stage }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "Which stage (ready-made files only, never the real builder)"
+        required: true
+        type: choice
+        options:
+          - A
+          - B
+
+permissions: {}
+
+# Not in the trial-controller queue: it starts runs that wait in that queue, so it would wait for
+# itself. It cannot write to the record.
+concurrency:
+  group: trial-rehearsal
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  G_EVENT: ${{ github.event_name }}
+  G_REF: ${{ github.ref }}
+  G_RUN_ATTEMPT: ${{ github.run_attempt }}
+  G_SHA: ${{ github.sha }}
+  # UNRESOLVED INPUT: APPROVED_CONTROLLER_SHA. The owner sets it once, at install. While it is
+  # missing, or differs from the version that is running, the guard stops every job.
+  G_APPROVED_SHA: ${{ vars.APPROVED_CONTROLLER_SHA }}
+  G_OWNER: ${{ github.repository_owner }}
+  G_ACTOR: ${{ github.actor }}
+  G_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+  # May the fixed rehearsal software start this run in the owner's place?
+  G_REHEARSABLE: "no"
+
+jobs:
+  play:
+    name: 1 start each rehearsal run in order and compare it with the plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 145
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      title: ${{ steps.play.outputs.title }}
+      body_b64: ${{ steps.play.outputs.body_b64 }}
+    steps:
+      - name: Fetch the controller at this run's exact version, then check the guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+          /usr/bin/python3 -I "$RUNNER_TEMP/ctl/control/checks/controller.py" guard --expect-event workflow_dispatch
+      - name: Play the fixed plan
+        id: play
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ inputs.stage }}
+        run: bash "$RUNNER_TEMP/ctl/control/checks/rehearse.sh" "$RUNNER_TEMP/ctl" "$STAGE"
+
+  report:
+    name: 2 one plain result
+    needs: [play]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Fetch the controller at this run's exact version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c init.defaultBranch=work init -q "$RUNNER_TEMP/ctl"
+          for try in 1 2 3; do
+            if git -C "$RUNNER_TEMP/ctl" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"; then break; fi
+            if [ "$try" = 3 ]; then echo "STOP: the controller could not be fetched"; exit 1; fi
+            sleep 10
+          done
+          git -C "$RUNNER_TEMP/ctl" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ctl" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Post the one notice for this rehearsal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.play.outputs.title }}
+          BODY_B64: ${{ needs.play.outputs.body_b64 }}
+          STAGE: ${{ inputs.stage }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TITLE" ]; then
+            TITLE="[trial] run $GITHUB_RUN_ID | stage $STAGE rehearsal: DID NOT FINISH"
+            BODY_B64="$(printf 'DID NOT FINISH. The rehearsal was refused, cancelled or cut short. There is nothing for you to fix. This is for the AI Chief of Staff evaluator.' | base64 -w0)"
+          fi
+          export TITLE BODY_B64
+          RUN_REF="$GITHUB_RUN_ID" bash "$RUNNER_TEMP/ctl/control/checks/notice.sh" "$RUNNER_TEMP/ctl"
