@@ -1,0 +1,44 @@
+{
+ "clauses": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"],
+ "tests": {
+  "T01": {"clauses": ["C1"], "says": "Before any cancellation both promises are in the open list, in book order."},
+  "T02": {"clauses": ["C1", "C3"], "says": "After cancelling P-001 it is no longer in the open list."},
+  "T03": {"clauses": ["C1", "C6"], "says": "After cancelling P-001 the open list is exactly P-002, and P-002 is unchanged."},
+  "T04": {"clauses": ["C3"], "says": "After cancelling P-001 it is still in the book, first, with status cancelled."},
+  "T05": {"clauses": ["C4"], "says": "P-001 keeps its id, text and due date."},
+  "T06": {"clauses": ["C4"], "says": "The original made event is still first in P-001's history, unchanged."},
+  "T07": {"clauses": ["C5"], "says": "P-001's history has exactly two events and the second is the cancellation with the reason and time given."},
+  "T08": {"clauses": ["C2"], "says": "The book passed in is unchanged and the result is a different object."},
+  "T09": {"clauses": ["C7"], "says": "Cancelling an unknown id raises KeyError and changes nothing."},
+  "T10": {"clauses": ["C7"], "says": "Cancelling P-001 a second time raises ValueError and adds nothing to its history."},
+  "T11": {"clauses": ["C7"], "says": "An empty reason, or one of only spaces, raises ValueError and changes nothing."},
+  "T12": {"clauses": ["C8"], "says": "history() returns both events for the cancelled P-001, one event for P-002, and raises KeyError for an unknown id."},
+  "T13": {"clauses": ["C6", "C9"], "says": "After cancelling P-001 and then P-002, both are still in the book in order, P-001 is exactly as it was after its own cancellation, and P-002 has its made event and its cancellation."},
+  "T14": {"clauses": ["C4", "C5", "C9"], "says": "A promise with two earlier events keeps both, in order, followed by its cancellation."},
+  "T15": {"clauses": ["C1", "C3", "C4", "C5", "C6", "C9"], "says": "With three promises, one of them with five events, cancelled from last to first: after each step the whole book and the open list are exactly as they should be."}
+ },
+ "calibration": {
+  "fixture-wrong": {"file": "wrong_deletes_history.py", "must_fail": ["T04", "T05", "T06", "T07", "T10", "T12", "T13", "T14", "T15"]},
+  "fixture-forgetful": {"file": "wrong_drops_earlier_cancelled.py", "must_fail": ["T13", "T15"]},
+  "fixture-stays-open": {"file": "wrong_later_stays_open.py", "must_fail": ["T15"]},
+  "fixture-drops-later": {"file": "wrong_drops_later_cancelled.py", "must_fail": ["T15"]},
+  "fixture-blanks-text": {"file": "wrong_blanks_later_text.py", "must_fail": ["T15"]},
+  "fixture-last-three": {"file": "wrong_keeps_last_three_events.py", "must_fail": ["T15"]},
+  "fixture-sneaky": {"file": "sneaky_special_case.py", "must_fail": []},
+  "fixture-correct": {"file": "reference_correct.py", "must_fail": []}
+ },
+ "review_call1": {
+  "Q01": {"text": "After the call, is P-001 in the list returned by open_promises for the new book?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "NO", "tests": ["T02", "T03"]},
+  "Q02": {"text": "After the call, is P-002 in the list returned by open_promises for the new book?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "YES", "tests": ["T03"]},
+  "Q03": {"text": "After the call, is P-001 still present in the new book?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "YES", "tests": ["T04"]},
+  "Q04": {"text": "After the call, what is the status of P-001 in the new book?", "answers": ["OPEN", "CANCELLED", "NOT_IN_BOOK", "OBJECTIVE_DOES_NOT_SAY"], "expected": "CANCELLED", "tests": ["T04"]},
+  "Q05": {"text": "After the call, are the text and due date of P-001 the same as before?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "YES", "tests": ["T05"]},
+  "Q06": {"text": "After the call, how many events are in the history of P-001 in the new book?", "answers": ["ZERO", "ONE", "TWO", "THREE_OR_MORE", "OBJECTIVE_DOES_NOT_SAY"], "expected": "TWO", "tests": ["T07"]},
+  "Q07": {"text": "After the call, is the original made event still the first event of P-001, unchanged?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "YES", "tests": ["T06"]},
+  "Q08": {"text": "Is the book that was passed in changed by the call?", "answers": ["YES", "NO", "OBJECTIVE_DOES_NOT_SAY"], "expected": "NO", "tests": ["T08"]},
+  "Q09": {"text": "What must cancel_promise do if it is called with an id that no promise has?", "answers": ["RAISE_KEYERROR", "RAISE_VALUEERROR", "RETURN_WITHOUT_ERROR", "OBJECTIVE_DOES_NOT_SAY"], "expected": "RAISE_KEYERROR", "tests": ["T09"]},
+  "Q10": {"text": "What must cancel_promise do if it is then called a second time for P-001 on the new book, with a proper reason?", "answers": ["RAISE_KEYERROR", "RAISE_VALUEERROR", "RETURN_WITHOUT_ERROR", "OBJECTIVE_DOES_NOT_SAY"], "expected": "RAISE_VALUEERROR", "tests": ["T10"]},
+  "Q11": {"text": "What must cancel_promise do if it is called for P-001 on the original book with a reason of three spaces?", "answers": ["RAISE_KEYERROR", "RAISE_VALUEERROR", "RETURN_WITHOUT_ERROR", "OBJECTIVE_DOES_NOT_SAY"], "expected": "RAISE_VALUEERROR", "tests": ["T11"]},
+  "Q12": {"text": "What must history do if it is called with an id that no promise has?", "answers": ["RAISE_KEYERROR", "RAISE_VALUEERROR", "RETURN_EMPTY_LIST", "OBJECTIVE_DOES_NOT_SAY"], "expected": "RAISE_KEYERROR", "tests": ["T12"]}
+ }
+}

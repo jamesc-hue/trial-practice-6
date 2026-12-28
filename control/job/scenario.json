@@ -1,0 +1,67 @@
+{
+ "note": "Invented data. Alma Finch and Tobias Wren do not exist.",
+ "about": "The operation in the example is carried out once on the book in the example. The result is called the new book.",
+ "example": {
+  "book": {
+   "promises": [
+    {
+     "id": "P-001",
+     "text": "Send Alma Finch the venue list",
+     "due": "2027-05-05",
+     "status": "open",
+     "history": [
+      {
+       "at": "2027-04-20T10:00:00Z",
+       "event": "made",
+       "reason": ""
+      }
+     ]
+    },
+    {
+     "id": "P-002",
+     "text": "Return the hall keys to Tobias Wren",
+     "due": "2027-05-09",
+     "status": "open",
+     "history": [
+      {
+       "at": "2027-04-21T16:15:00Z",
+       "event": "made",
+       "reason": ""
+      }
+     ]
+    }
+   ]
+  },
+  "operation": {
+   "function": "cancel_promise",
+   "promise_id": "P-001",
+   "reason": "Venue list no longer needed; event moved online",
+   "at": "2027-04-28T09:30:00Z"
+  }
+ },
+ "expected_after": {
+  "open_ids": [
+   "P-002"
+  ],
+  "P-001": {
+   "present": true,
+   "position": 0,
+   "status": "cancelled",
+   "text": "Send Alma Finch the venue list",
+   "due": "2027-05-05",
+   "history": [
+    {
+     "at": "2027-04-20T10:00:00Z",
+     "event": "made",
+     "reason": ""
+    },
+    {
+     "at": "2027-04-28T09:30:00Z",
+     "event": "cancelled",
+     "reason": "Venue list no longer needed; event moved online"
+    }
+   ]
+  },
+  "input_book_changed": false
+ }
+}

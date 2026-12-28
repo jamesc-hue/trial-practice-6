@@ -1,0 +1,130 @@
+# Settings for the builder's software (the Codex client, version pinned in control/limits.json).
+# codex_run.py fills in the names in capitals and checks that none is left. The client is
+# started with --strict-config, so a setting it does not know stops it.
+# Aim: one question, one answer as text. No tool, no app, no memory, no second address.
+
+model = "{{MODEL}}"
+model_reasoning_effort = "{{EFFORT}}"
+model_reasoning_summary = "none"
+model_provider = "trial"
+model_catalog_json = "{{SETTINGS}}/models.json"
+model_instructions_file = "{{SETTINGS}}/instructions.md"
+
+approval_policy = "never"
+sandbox_mode = "read-only"
+allow_login_shell = false
+forced_login_method = "api"
+cli_auth_credentials_store = "file"
+check_for_update_on_startup = false
+web_search = "disabled"
+project_doc_max_bytes = 0
+hide_agent_reasoning = true
+include_permissions_instructions = false
+include_apps_instructions = false
+include_collaboration_mode_instructions = false
+include_environment_context = false
+notify = []
+
+# The built-in "openai" entry cannot be given these limits, so the trial has its own entry. The key is
+# read from the environment. It is not a sign-in, and connected apps need a sign-in.
+[model_providers.trial]
+name = "Trial builder"
+base_url = "{{ADDRESS}}"
+env_key = "TRIAL_BUILDER_KEY"
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
+supports_standalone_web_search = false
+request_max_retries = 0
+stream_max_retries = 0
+stream_idle_timeout_ms = {{IDLE_MS}}
+
+[history]
+persistence = "none"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+trace_exporter = "none"
+metrics_exporter = "none"
+log_user_prompt = false
+
+[agents]
+enabled = false
+
+[memories]
+generate_memories = false
+use_memories = false
+dedicated_tools = false
+
+[skills]
+include_instructions = false
+
+[skills.bundled]
+enabled = false
+
+[tools]
+update_plan = { enabled = false }
+experimental_request_user_input = { enabled = false }
+
+# Everything that is on by default in 0.180.0 and adds a tool, an app, a plugin, a memory, another
+# agent, a hook or an outside call. The last four are off by default and are pinned off.
+[features]
+statsig_gates = false
+api_key_model_discovery = false
+api_key_cyber_access_programs = false
+cli_daybreak = false
+daemon_auto_start = false
+daemon_updates = false
+in_app_updates = false
+unbounded_connection_retries = false
+enable_request_compression = false
+system_proxy_fallback = false
+shell_tool = false
+unified_exec = false
+unified_exec_tty = false
+incremental_exec_tools = false
+shell_snapshot = false
+command_sessions_world_state = false
+view_image = false
+image_generation = false
+sleep_tool = false
+code_mode_host = false
+hooks = false
+multi_agent = false
+goals = false
+defer_goal_tools = false
+apps = false
+plugins = false
+remote_plugin = false
+plugin_sharing = false
+tool_suggest = false
+deferred_tool_world_state = false
+model_catalog_in_context = false
+model_catalog_lookup = false
+browser_use = false
+browser_use_full_cdp_access = false
+browser_use_external = false
+browser_annotation_api = false
+in_app_browser = false
+computer_use = false
+mcp_connection_sharing = false
+mcp_shared_repl_cwd = false
+mcp_oauth_refresh_coordination = false
+skill_mcp_dependency_install = false
+tool_call_mcp_elicitation = false
+auth_elicitation = false
+external_agent_memory_import = false
+workspace_dependencies = false
+guardian_approval = false
+fast_mode = false
+ultrafast_mode = false
+memories = false
+config_tools = false
+prefer_search_mcp = false
+host_skills_read = false

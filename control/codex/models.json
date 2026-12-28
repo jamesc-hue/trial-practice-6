@@ -1,0 +1,33 @@
+{
+ "models": [
+  {
+   "slug": "{{MODEL}}",
+   "display_name": "{{MODEL}}",
+   "description": "The trial's own entry for the builder's model, with every tool left out.",
+   "base_instructions": "You write one small Python file. You have no tools and cannot run anything. Everything you need is in the message. Reply once, in exactly the form the message asks for, and add nothing before or after it.",
+   "default_reasoning_level": "{{EFFORT}}",
+   "supported_reasoning_levels": [{"effort": "{{EFFORT}}", "description": "The one level used here."}],
+   "shell_type": "disabled",
+   "visibility": "list",
+   "supported_in_api": true,
+   "priority": 1,
+   "availability_nux": null,
+   "upgrade": null,
+   "include_skills_usage_instructions": false,
+   "include_plugin_usage_instructions": false,
+   "include_apps_usage_instructions": false,
+   "supports_reasoning_summary_parameter": true,
+   "support_verbosity": false,
+   "default_verbosity": null,
+   "apply_patch_tool_type": null,
+   "truncation_policy": {"mode": "tokens", "limit": 10000},
+   "context_window": 272000,
+   "max_context_window": 272000,
+   "experimental_supported_tools": [],
+   "input_modalities": ["text"],
+   "supports_search_tool": false,
+   "use_responses_lite": false,
+   "multi_agent_version": "disabled"
+  }
+ ]
+}

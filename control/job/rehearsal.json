@@ -1,0 +1,19 @@
+{
+ "A": [
+  {"do": "run", "workflow": "owner-checks.yml", "inputs": {"check": "install-check"}, "says": "The project holds exactly the reviewed text", "want": {"conclusion": "success"}},
+  {"do": "run", "workflow": "owner-checks.yml", "inputs": {"check": "drill"}, "says": "Every way the builder, the checker or a key can fail is refused with a plain reason (stand-ins only, no AI)", "want": {"conclusion": "success"}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "A-01", "attempt": "1", "candidate_source": "fixture-wrong"}, "says": "The file that deletes history is refused by the tests", "want": {"outcome": ["REFUSED_TESTS"], "ids": ["C1", "C3", "C4", "C5", "C6", "C7", "C8", "C9"], "accepted": false}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "A-01", "attempt": "2", "candidate_source": "fixture-correct"}, "says": "With no independent checker set up, even the correct file is not accepted", "want": {"outcome": ["REVIEW_ERROR"], "accepted": false}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "A-01", "attempt": "2", "candidate_source": "fixture-correct"}, "says": "The same attempt cannot be used twice", "want": {"refused": "ATTEMPT_NOT_NEXT", "accepted": false}},
+  {"do": "rerun", "of": 3, "says": "GitHub's own re-run button changes nothing", "want": {"conclusion": "failure", "unchanged": true}}
+ ],
+ "B": [
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "B-01", "attempt": "1", "candidate_source": "fixture-wrong"}, "says": "The file that deletes history is refused by the tests", "want": {"outcome": ["REFUSED_TESTS"], "ids": ["C1", "C3", "C4", "C5", "C6", "C7", "C8", "C9"], "accepted": false}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "B-01", "attempt": "2", "candidate_source": "fixture-correct"}, "says": "The correct file is accepted", "want": {"outcome": ["KEPT"], "accepted": true}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "B-01", "attempt": "2", "candidate_source": "fixture-correct"}, "says": "Accepted work cannot be accepted again", "want": {"refused": "ALREADY_ACCEPTED", "accepted": true}},
+  {"do": "rerun", "of": 2, "says": "Re-running the accepted run changes nothing", "want": {"conclusion": "failure", "unchanged": true}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "B-02", "attempt": "1", "candidate_source": "fixture-sneaky"}, "says": "The file that fools the tests is refused by the independent check", "want": {"outcome": ["REFUSED_REVIEW"], "ids_include": ["C9"], "accepted": false}},
+  {"do": "run", "workflow": "trial.yml", "inputs": {"work_id": "B-02", "attempt": "2", "candidate_source": "fixture-correct"}, "says": "The correct file is then accepted", "want": {"outcome": ["KEPT"], "accepted": true}},
+  {"do": "cancel", "workflow": "trial.yml", "inputs": {"work_id": "B-03", "attempt": "1", "candidate_source": "fixture-correct"}, "says": "A run cancelled part-way is counted and accepts nothing", "want": {"outcome": ["INCOMPLETE", "VANISHED"], "accepted": false}}
+ ]
+}
