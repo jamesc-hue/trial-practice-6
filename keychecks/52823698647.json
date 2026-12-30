@@ -1,0 +1,31 @@
+{
+ "at": "2026-12-30T19:29:21Z",
+ "calls": [
+  {
+   "cache_write": 0,
+   "cached": 0,
+   "input": 20,
+   "known": true,
+   "micro_usd": 1760,
+   "model": "gpt-6.3-astra",
+   "output": 40,
+   "service": "openai",
+   "what": "key-openai"
+  },
+  {
+   "cache_write": 0,
+   "cached": 0,
+   "input": 3000,
+   "known": true,
+   "micro_usd": 28000,
+   "model": "claude-opus-5-6",
+   "output": 800,
+   "service": "anthropic",
+   "what": "key-anthropic"
+  }
+ ],
+ "controller_sha": "06131e4a83873157ba024ee15536786153660adb",
+ "ok": true,
+ "reason": "",
+ "run_id": "52823698647"
+}
