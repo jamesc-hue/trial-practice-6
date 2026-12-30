@@ -1,0 +1,19 @@
+{
+ "at": "2026-12-30T19:58:34Z",
+ "attempt": 0,
+ "job_results": {
+  "admit": "skipped",
+  "build": "skipped",
+  "check": "skipped",
+  "keep": "skipped",
+  "preflight": "failure",
+  "review": "skipped"
+ },
+ "notice_body": "NOT STARTED. A control refused the run before any work began. Nothing was counted and nothing was accepted.\n\nWork UNKNOWN.\n\nReason:\n- PACK_NOT_FOUND: no job pack with this id is in the exchange project\n\nCOST. This run: nothing. No paid AI was called.\nKnown to be spent since this project was set up: $0.2378 (OpenAI $0.1538, Anthropic $0.0840).\nThe most it could be since this project was set up: $0.2378 (OpenAI $0.1538, Anthropic $0.0840).",
+ "notice_title": "[trial] run 52828529461 | UNKNOWN attempt -: NOT_STARTED",
+ "reason": "PACK_NOT_FOUND",
+ "run_id": "52828529461",
+ "source": "codex",
+ "started_by": "owner",
+ "work": "UNKNOWN"
+}
