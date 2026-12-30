@@ -1,0 +1,25 @@
+{
+ "attempt": 2,
+ "calls": [],
+ "closed_at": "2026-12-30T19:51:02Z",
+ "detail": "Reason:\n- ANTHROPIC_KEY_NOT_SET: Anthropic: no key is stored where this step looks for it",
+ "diagnosis_ids": [],
+ "fault": "",
+ "how": {},
+ "job_results": {
+  "admit": "success",
+  "build": "success",
+  "check": "success",
+  "keep": "skipped",
+  "preflight": "success",
+  "review": "failure"
+ },
+ "notice_body": "NO RESULT. The independent check could not be completed. Nothing was accepted.\n\nWork A-01, attempt 2 of 2.\n\nReason:\n- ANTHROPIC_KEY_NOT_SET: Anthropic: no key is stored where this step looks for it\n\nThe attempt limit is reached. No further attempt will be admitted for this piece of work.\n\nCOST. This run: nothing. No paid AI was called.\nKnown to be spent since this project was set up: $0.0298 (OpenAI $0.0018, Anthropic $0.0280).\nThe most it could be since this project was set up: $0.0298 (OpenAI $0.0018, Anthropic $0.0280).",
+ "notice_title": "[trial] run 52827301080 | A-01 attempt 2: REVIEW_ERROR",
+ "outcome": "REVIEW_ERROR",
+ "retryable": true,
+ "run_id": "52827301080",
+ "stage": "review",
+ "started_by": "rehearsal",
+ "work": "A-01"
+}
