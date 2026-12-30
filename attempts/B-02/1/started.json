@@ -1,0 +1,12 @@
+{
+ "attempt": 1,
+ "controller_sha": "756d5cc389bda19be4de70a8c5477359d5500f78",
+ "manifest_sha256": "8d20a1aedc506ac1c6d8b48c1e819846dd119237de2a4b1ea614398a7630ac2c",
+ "nonce": "a28400a92d43efc9ce8b34adeee64bfc",
+ "pack": "",
+ "run_id": "52834677780",
+ "source": "fixture-sneaky",
+ "started_at": "2026-12-30T20:34:12Z",
+ "started_by": "rehearsal",
+ "work": "B-02"
+}
