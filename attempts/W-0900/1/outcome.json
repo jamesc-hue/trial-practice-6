@@ -1,0 +1,51 @@
+{
+ "attempt": 1,
+ "calls": [
+  {
+   "cache_write": 0,
+   "cached": 0,
+   "input": 2000,
+   "known": true,
+   "micro_usd": 76000,
+   "model": "gpt-6.3-astra",
+   "output": 1500,
+   "service": "openai",
+   "what": "builder"
+  }
+ ],
+ "closed_at": "2026-12-30T20:18:41Z",
+ "detail": "Failed tests: T01, T03, T05.",
+ "diagnosis_ids": [
+  "C1",
+  "C2",
+  "C4"
+ ],
+ "fault": "",
+ "how": {
+  "C1": [
+   "a wrong reply"
+  ],
+  "C2": [
+   "a wrong reply"
+  ],
+  "C4": [
+   "a wrong reply"
+  ]
+ },
+ "job_results": {
+  "admit": "success",
+  "build": "success",
+  "check": "success",
+  "keep": "skipped",
+  "preflight": "success",
+  "review": "skipped"
+ },
+ "notice_body": "REFUSED. The file failed the fixed tests. Nothing was accepted.\n\nWork W-0900, attempt 1 of 2. The job: count what is left (made-up practice job).\n\nNot met:\n- C1: stock_left(moves, item) returns the sum of the counts of that item's \"in\" moves, less the sum of the counts of its \"out\" moves. An item that has no moves has 0 left.\n- C2: low_items(moves, at_most) returns the names of the items in moves that have at_most or fewer left, each name once, in the order that sorted() gives.\n- C4: Every item, name and count is treated in the same way, however long the list is.\n\nFailed tests: T01, T03, T05.\n\nOne more attempt is allowed. Once the reason above is dealt with, start the same job again with the same id.\n\nCOST. This run:\n- OpenAI: $0.0760 for 1 call (gpt-6.3-astra, 2000 tokens in, 0 cached, 1500 out)\nKnown to be spent since this project was set up: $0.1058 (OpenAI $0.0778, Anthropic $0.0280).\nThe most it could be since this project was set up: $0.1058 (OpenAI $0.0778, Anthropic $0.0280).",
+ "notice_title": "[trial] run 52831941188 | W-0900 attempt 1: REFUSED_TESTS",
+ "outcome": "REFUSED_TESTS",
+ "retryable": true,
+ "run_id": "52831941188",
+ "stage": "check",
+ "started_by": "owner",
+ "work": "W-0900"
+}
