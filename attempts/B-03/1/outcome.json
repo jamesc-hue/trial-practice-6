@@ -1,0 +1,48 @@
+{
+ "attempt": 1,
+ "calls": [
+  {
+   "cache_write": null,
+   "cached": null,
+   "input": null,
+   "known": false,
+   "micro_usd": 570000,
+   "model": "claude-opus-5-6",
+   "output": null,
+   "service": "anthropic",
+   "what": "checker"
+  },
+  {
+   "cache_write": null,
+   "cached": null,
+   "input": null,
+   "known": false,
+   "micro_usd": 570000,
+   "model": "claude-opus-5-6",
+   "output": null,
+   "service": "anthropic",
+   "what": "checker"
+  }
+ ],
+ "closed_at": "2026-12-30T20:36:53Z",
+ "detail": "Reason: not reported. The step was cut short, or failed before it could call the AI. The run log has its last lines.",
+ "diagnosis_ids": [],
+ "fault": "",
+ "how": {},
+ "job_results": {
+  "admit": "success",
+  "build": "cancelled",
+  "check": "cancelled",
+  "keep": "cancelled",
+  "preflight": "success",
+  "review": "cancelled"
+ },
+ "notice_body": "INCOMPLETE. The run was cancelled or interrupted. The attempt is counted. Nothing was accepted.\n\nWork B-03, attempt 1 of 2.\n\nReason: not reported. The step was cut short, or failed before it could call the AI. The run log has its last lines.\n\nOne more attempt is allowed.\n\nCOST. This run:\n- Anthropic: known $0.0000, at most $1.1400 for 2 calls (claude-opus-5-6, size not known, so counted at the most it could be; claude-opus-5-6, size not known, so counted at the most it could be)\nKnown to be spent since this project was set up: $0.6138 (OpenAI $0.3058, Anthropic $0.3080).\nThe most it could be since this project was set up: $1.7538 (OpenAI $0.3058, Anthropic $1.4480).\nThe two differ because 2 calls gave no size, or may never have been sent. Counted at the most: this run.",
+ "notice_title": "[trial] run 52835079581 | B-03 attempt 1: INCOMPLETE",
+ "outcome": "INCOMPLETE",
+ "retryable": true,
+ "run_id": "52835079581",
+ "stage": "build",
+ "started_by": "rehearsal",
+ "work": "B-03"
+}
