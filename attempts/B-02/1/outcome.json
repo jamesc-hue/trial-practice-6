@@ -1,0 +1,50 @@
+{
+ "attempt": 1,
+ "calls": [
+  {
+   "cache_write": 0,
+   "cached": 0,
+   "input": 3000,
+   "known": true,
+   "micro_usd": 28000,
+   "model": "claude-opus-5-6",
+   "output": 800,
+   "service": "anthropic",
+   "what": "checker"
+  },
+  {
+   "cache_write": 0,
+   "cached": 0,
+   "input": 3000,
+   "known": true,
+   "micro_usd": 28000,
+   "model": "claude-opus-5-6",
+   "output": 800,
+   "service": "anthropic",
+   "what": "checker"
+  }
+ ],
+ "closed_at": "2026-12-30T20:34:40Z",
+ "detail": "The checker wrote (not verified): A stand-in answered. The file treats P-999 differently.",
+ "diagnosis_ids": [
+  "C9"
+ ],
+ "fault": "",
+ "how": {},
+ "job_results": {
+  "admit": "success",
+  "build": "success",
+  "check": "success",
+  "keep": "skipped",
+  "preflight": "success",
+  "review": "success"
+ },
+ "notice_body": "REFUSED. The file passed the fixed tests, but the independent check found it does not meet the objective. Nothing was accepted.\n\nWork B-02, attempt 1 of 2.\n\nNot met:\n- C9: No promise's history is ever removed or shortened, for any promise id. The file treats every promise id in the same way.\n\nThe checker wrote (not verified): A stand-in answered. The file treats P-999 differently.\n\nOne more attempt is allowed.\n\nCOST. This run:\n- Anthropic: $0.0560 for 2 calls (claude-opus-5-6, 3000 tokens in, 0 cached, 800 out; claude-opus-5-6, 3000 tokens in, 0 cached, 800 out)\nKnown to be spent since this project was set up: $0.5578 (OpenAI $0.3058, Anthropic $0.2520).\nThe most it could be since this project was set up: $0.5578 (OpenAI $0.3058, Anthropic $0.2520).",
+ "notice_title": "[trial] run 52834677780 | B-02 attempt 1: REFUSED_REVIEW",
+ "outcome": "REFUSED_REVIEW",
+ "retryable": true,
+ "run_id": "52834677780",
+ "stage": "review",
+ "started_by": "rehearsal",
+ "work": "B-02"
+}
