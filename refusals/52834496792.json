@@ -1,0 +1,19 @@
+{
+ "at": "2026-12-30T20:33:13Z",
+ "attempt": 2,
+ "job_results": {
+  "admit": "failure",
+  "build": "skipped",
+  "check": "skipped",
+  "keep": "skipped",
+  "preflight": "success",
+  "review": "skipped"
+ },
+ "notice_body": "NOT STARTED. A control refused the run before any work began. Nothing was counted and nothing was accepted.\n\nWork B-01. Attempt 2 was asked for. The limit is 2 attempts.\n\nReason:\n- ALREADY_ACCEPTED: this piece of work was already accepted once\n\nCOST. This run: nothing. No paid AI was called.\nKnown to be spent since this project was set up: $0.5018 (OpenAI $0.3058, Anthropic $0.1960).\nThe most it could be since this project was set up: $0.5018 (OpenAI $0.3058, Anthropic $0.1960).",
+ "notice_title": "[trial] run 52834496792 | B-01 attempt 2: NOT_STARTED",
+ "reason": "ALREADY_ACCEPTED",
+ "run_id": "52834496792",
+ "source": "fixture-correct",
+ "started_by": "rehearsal",
+ "work": "B-01"
+}
