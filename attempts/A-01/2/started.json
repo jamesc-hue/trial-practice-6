@@ -1,0 +1,12 @@
+{
+ "attempt": 2,
+ "controller_sha": "756d5cc389bda19be4de70a8c5477359d5500f78",
+ "manifest_sha256": "8d20a1aedc506ac1c6d8b48c1e819846dd119237de2a4b1ea614398a7630ac2c",
+ "nonce": "8065e0e60ac6dc1a6f888c05f64baed0",
+ "pack": "",
+ "run_id": "52827301080",
+ "source": "fixture-correct",
+ "started_at": "2026-12-30T19:50:30Z",
+ "started_by": "rehearsal",
+ "work": "A-01"
+}
