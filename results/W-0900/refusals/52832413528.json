@@ -1,0 +1,19 @@
+{
+ "at": "2026-12-30T20:21:09Z",
+ "attempt": 0,
+ "job_results": {
+  "admit": "failure",
+  "build": "skipped",
+  "check": "skipped",
+  "keep": "skipped",
+  "preflight": "success",
+  "review": "skipped"
+ },
+ "notice_body": "NOT STARTED. A control refused the run before any work began. Nothing was counted and nothing was accepted.\n\nWork W-0900. The job: count what is left (made-up practice job).\n\nReason:\n- ALREADY_ACCEPTED: this piece of work was already accepted once\n\nCOST. This run: nothing. No paid AI was called.\nKnown to be spent since this project was set up: $0.2378 (OpenAI $0.1538, Anthropic $0.0840).\nThe most it could be since this project was set up: $0.2378 (OpenAI $0.1538, Anthropic $0.0840).",
+ "notice_title": "[trial] run 52832413528 | W-0900 attempt -: NOT_STARTED",
+ "reason": "ALREADY_ACCEPTED",
+ "run_id": "52832413528",
+ "source": "codex",
+ "started_by": "owner",
+ "work": "W-0900"
+}
