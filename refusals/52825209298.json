@@ -1,0 +1,19 @@
+{
+ "at": "2026-12-30T19:38:15Z",
+ "attempt": 0,
+ "job_results": {
+  "admit": "skipped",
+  "build": "skipped",
+  "check": "skipped",
+  "keep": "skipped",
+  "preflight": "failure",
+  "review": "skipped"
+ },
+ "notice_body": "NOT STARTED. A control refused the run before any work began. Nothing was counted and nothing was accepted.\n\nWork W-0900. The job: count what is left (made-up practice job).\n\nReason:\n- OPENAI_PROOF_FAILED: OpenAI: the test before the start did not go as it must (the run log says how)\n\nCOST. This run: nothing. No paid AI was called.\nKnown to be spent since this project was set up: $0.0298 (OpenAI $0.0018, Anthropic $0.0280).\nThe most it could be since this project was set up: $0.0298 (OpenAI $0.0018, Anthropic $0.0280).",
+ "notice_title": "[trial] run 52825209298 | W-0900 attempt -: NOT_STARTED",
+ "reason": "OPENAI_PROOF_FAILED",
+ "run_id": "52825209298",
+ "source": "codex",
+ "started_by": "owner",
+ "work": "W-0900"
+}
