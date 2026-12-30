@@ -1,0 +1,12 @@
+{
+ "attempt": 2,
+ "controller_sha": "756d5cc389bda19be4de70a8c5477359d5500f78",
+ "manifest_sha256": "412139ed13710c3dd05d918de4a58009ee14baa7a9e3bf282a09b24893bcef8b",
+ "nonce": "e5aa8e1423c5e822b05ad5e47d6e1c57",
+ "pack": "0d236c844907f439f8ce4a973349be6728442cf09afbab0a40271732b311073b",
+ "run_id": "52828573102",
+ "source": "codex",
+ "started_at": "2026-12-30T19:59:49Z",
+ "started_by": "owner",
+ "work": "W-0901"
+}
